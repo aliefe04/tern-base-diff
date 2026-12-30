@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2 - 2026-12-30
+
+- Wait for Tern to load the repository before it opens the review, so the review never opens on Tern's default branch before the checkout is read.
+
 ## 0.3.1 - 2026-12-30
 
 - Keep the shown tab and focus when the command runs from a pane in another tab or session.

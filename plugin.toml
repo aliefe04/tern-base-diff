@@ -1,7 +1,7 @@
 schema = 1
 id = "base-diff"
 name = "Base Diff"
-version = "0.3.1"
+version = "0.3.2"
 description = "Opens Tern's own branch review against any base branch, from a script or the palette."
 icon = "diff"
 window = "window.luau"

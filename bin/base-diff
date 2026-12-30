@@ -128,15 +128,17 @@ ask() {
 
 ask open
 [ "$reply" != shown ] || exit 0
-if ! out=$(tern ctl "git review branch" 2>&1); then
+fail() {
 	tern ctl "plugins run plugin.base-diff.keep" >/dev/null 2>&1 || :
-	die "Tern could not open the review: $out"
+	die "$1"
+}
+if ! out=$(tern ctl "git wait" 2>&1); then
+	fail "Tern could not load the repository: $out"
 fi
-case $out in *'"ok":true'*) ;; *)
-	tern ctl "plugins run plugin.base-diff.keep" >/dev/null 2>&1 || :
-	die "Tern could not open the review: $out"
-	;;
-esac
+if ! out=$(tern ctl "git review branch" 2>&1); then
+	fail "Tern could not open the review: $out"
+fi
+case $out in *'"ok":true'*) ;; *) fail "Tern could not open the review: $out" ;; esac
 out=$(BASE_DIFF_REQ=$request tern ctl "plugins run plugin.base-diff.keep" 2>&1) || die "Tern could not move the review: $out"
 tries=0
 while [ ! -s "$request.done" ]; do

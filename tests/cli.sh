@@ -69,6 +69,7 @@ R=$(oc "$repo")
 
 check "first open points origin/HEAD" "$(run --base develop --name Shop)" "0 origin/HEAD now points at refs/heads/develop. Undo: base-diff --restore"
 check "open asked" "$(head -2 "$LOG" | paste -sd'|' -)" "open preview=yes focus=0|$R|feature|Shop"
+check "repository waited for first" "$(grep -c '^ctl git wait' "$LOG")" "1"
 check "keep asked once" "$(grep -c '^ctl git review branch' "$LOG")" "1"
 check "keep command asked" "$(grep -c '^ctl plugins run plugin.base-diff.keep' "$LOG")" "1"
 check "origin/HEAD moved" "$(sym)" "refs/heads/develop"
@@ -126,7 +127,7 @@ check "outside a Tern pane" "$(env -u TERN_WINDOW_SOCKET -u TERN_PANE_SOCKET /us
 rm -f "$work/state"
 check "from a daemon pane without window socket" "$(env -u TERN_WINDOW_SOCKET TERN_PANE_SOCKET=x /usr/bin/env PATH="$work/bin:$PATH" "$cli" >/dev/null 2>&1 && echo open || echo refused)" "open"
 rm -f "$work/state"
-check "failed open names the error" "$(STUB_CTL=fail run --base main | tail -1)" "1 base-diff: Tern could not open the review: {\"ok\":false,\"error\":\"no git block\"}"
+check "failed open names the error" "$(STUB_CTL=fail run --base main | head -1)" "1 base-diff: Tern could not load the repository: {\"ok\":false,\"error\":\"no git block\"}"
 check "origin/HEAD has the base after a failed open" "$(sym)" "refs/heads/main"
 check "restore after a failed open" "$(run --restore)" "0 origin/HEAD is back to unset"
 
