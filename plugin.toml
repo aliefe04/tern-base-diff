@@ -1,7 +1,7 @@
 schema = 1
 id = "base-diff"
 name = "Base Diff"
-version = "0.1.0"
+version = "0.2.0"
 description = "Live diff of a branch against any base branch, opened from a script or the palette."
 icon = "diff"
 host = "host.luau"

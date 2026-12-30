@@ -10,7 +10,7 @@ base-diff ~/src/shop --base develop --name "Checkout diff"
 
 The tab opens in the background and your focus stays where it is.
 
-![A tab named Checkout diff showing feature/discount against develop: four changed files, each with its added and removed lines](docs/screenshot.png)
+![A dark tab named Discounts showing feature/discounts against develop: the diff of src/shop/cart.py on the left and the five changed files on the right](docs/screenshot.png)
 
 ## Install
 
@@ -53,9 +53,17 @@ Each working tree gets one tab. Opening it again updates the base and the name o
 - The working tree against the merge base of `HEAD` and the base branch. Committed, staged, unstaged and untracked changes are all in one diff. Ignored files are left out.
 - The real checkout. Nothing is copied, and the repository's settings and index are not changed.
 - Changes as they happen. It runs Git again about every two seconds, or less often in a repository where Git is slow.
-- Files with more than 1,500 changed lines stay closed until you click them.
+- One file at a time, next to the list of changed files. In a narrow pane the list sits above the diff.
+- Files with more than 5,000 changed lines wait for a click on **Show diff**.
 
-**Open Git block** opens Tern's own Git block beside the diff, for staging and commits.
+It follows your Tern theme, light or dark.
+
+| Key | Does |
+| --- | --- |
+| `j` `k`, or `↓` `↑` | Next and previous file |
+| `s` | Switches between split and unified |
+| `g` | Opens Tern's own Git block beside the diff, for staging and commits |
+| `r` | Refreshes now |
 
 ## Why not Tern's own review
 
@@ -63,7 +71,7 @@ Tern's branch review compares with the branch `origin/HEAD` names. A plugin cann
 
 ## Limits
 
-- It only shows the diff. There is no staging, commenting or side-by-side switch.
+- It only shows the diff. There is no staging or commenting.
 - It works on repositories on the computer running Tern, not on remote hosts.
 - Git output past 16 MiB is cut.
 - It needs `sh` and Git 2.26 or newer. It was tested on macOS with Tern 1.0.7. Linux is untested, and Windows is not supported.
