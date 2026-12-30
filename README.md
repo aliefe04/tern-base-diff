@@ -1,8 +1,8 @@
 # tern-base-diff
 
-A [Tern](https://github.com/stencil-hq/tern) plugin that shows what a branch changed since any base branch, in a tab that stays up to date.
+A [Tern](https://github.com/stencil-hq/tern) plugin that opens Tern's own review of the checked-out branch against any base branch.
 
-One command opens it, so a script or a coding agent can put the diff in front of you:
+One command opens it in a tab, so a script or a coding agent can put the branch review in front of you:
 
 ```sh
 base-diff ~/src/shop --base develop --name "Checkout diff"
@@ -10,7 +10,7 @@ base-diff ~/src/shop --base develop --name "Checkout diff"
 
 The tab opens in the background and your focus stays where it is.
 
-![A dark tab named Discounts showing feature/discounts against develop: the diff of src/shop/cart.py on the left and the five changed files on the right](docs/screenshot.png)
+![Tern's review in a dark tab named Discounts: the diff of src/shop/cart.py beside the three changed files, comparing feature/discounts with develop](docs/screenshot.png)
 
 ## Install
 
@@ -24,57 +24,51 @@ To call `base-diff` from anywhere, link it into a directory on your `PATH`:
 ln -s "$(tern plugin dir)/base-diff/bin/base-diff" ~/.local/bin/base-diff
 ```
 
-Plugins run with your access. Read `bin/base-diff`, `host.luau` and `window.luau` before you install.
+Plugins run with your access. Read `bin/base-diff` and `window.luau` before you install.
 
 ## Use
 
-From a shell, a script or an agent:
+From a Tern pane (a shell, a script or an agent running in Tern):
 
 ```
 base-diff [DIR] [--base BRANCH] [--name TAB] [--focus]
+base-diff --restore [DIR]
 ```
 
 | Option | Meaning |
 | --- | --- |
 | `DIR` | Any folder in the working tree. Default: the current directory |
-| `--base BRANCH` | A branch, tag or commit. `develop` falls back to `origin/develop` when there is no local one. Default: origin's default branch, else `main` or `master` |
+| `--base BRANCH` | A branch or tag. `develop` falls back to `origin/develop` when there is no local one. It points the repository's `origin/HEAD` at the chosen branch. Default: leave `origin/HEAD` as it is |
 | `--name TAB` | Names the tab |
 | `--focus` | Switches to the tab |
-| `--print` | Prints the branch, the base and the patch instead of opening a tab |
+| `--restore` | Puts `origin/HEAD` back to what it was before the first `--base` |
 
-It exits with 1 and a message when the folder is not a Git working tree, the base does not exist, or the two share no history.
+It exits with 1 and a message when the folder is not a Git working tree, no branch is checked out, the base does not exist, or the two share no history. The error also comes back when Tern cannot open the review.
 
-From the command palette: focus a pane in the repository, run **Show branch diff** and pick the base.
+From the command palette: focus a pane in the repository, run **Review branch against…** and pick the base.
 
-Each working tree gets one tab. Opening it again updates the base and the name of the tab you have.
+Each branch review gets one tab. Running the command again for the same branch updates the base and the name of that tab instead of opening another one.
 
 ## What it shows
 
-- The working tree against the merge base of `HEAD` and the base branch. Committed, staged, unstaged and untracked changes are all in one diff. Ignored files are left out.
-- The real checkout. Nothing is copied, and the repository's settings and index are not changed.
-- Changes as they happen. It runs Git again about every two seconds, or less often in a repository where Git is slow.
-- One file at a time, next to the list of changed files. In a narrow pane the list sits above the diff.
-- Files with more than 5,000 changed lines wait for a click on **Show diff**.
+- Tern's own review: one changed file's diff beside the list of changed files, with Tern's toolbar, source switcher and file list.
+- Comments, reviewed marks, staging from a review, split or unified diff and the review keys, all as in a review opened from Tern's Git block.
+- The checked-out branch against the merge base with the base branch. New commits show up on their own as refs move.
+- The branch review covers committed changes. For staged and unstaged changes, switch the review's source to **Working tree**.
 
 It follows your Tern theme, light or dark.
 
-| Key | Does |
-| --- | --- |
-| `j` `k`, or `↓` `↑` | Next and previous file |
-| `s` | Switches between split and unified |
-| `g` | Opens Tern's own Git block beside the diff, for staging and commits |
-| `r` | Refreshes now |
+## Base branch and origin/HEAD
 
-## Why not Tern's own review
+Tern's branch review compares with the branch `origin/HEAD` names, or with a pull request's base when `gh` finds one. Tern 1.0.7 gives plugins no way to set another base for a review.
 
-Tern's branch review compares with the branch `origin/HEAD` names. A plugin cannot choose another base for it or open it, as of Tern 1.0.7. It also leaves uncommitted changes out of the branch view. This plugin draws its own view with Tern's diff element instead.
+So `--base` points the local ref `refs/remotes/origin/HEAD` at the chosen branch. Your working tree, index, commits and remotes do not change. `origin/HEAD` stays on that branch until the next `--base` or until `base-diff --restore` puts back the value it had before the first `--base`. All reviews of that repository read the same `origin/HEAD`, so one repository has one base at a time.
 
 ## Limits
 
-- It only shows the diff. There is no staging or commenting.
-- It works on repositories on the computer running Tern, not on remote hosts.
-- Git output past 16 MiB is cut.
-- It needs `sh` and Git 2.26 or newer. It was tested on macOS with Tern 1.0.7. Linux is untested, and Windows is not supported.
+- The review is Tern's, so it offers what Tern's review offers. Uncommitted changes appear only in the Working tree source, and the branch review never includes them.
+- It only works in a Tern pane on the computer running Tern, not on a remote host.
+- It needs `sh`, `tern` on `PATH` and Git 2.26 or newer. It was tested on macOS with Tern 1.0.7. Linux is untested, and Windows is not supported.
 
 ## Similar plugins
 

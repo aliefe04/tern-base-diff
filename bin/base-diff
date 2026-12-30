@@ -4,15 +4,16 @@ set -eu
 usage() {
 	cat <<'TEXT'
 usage: base-diff [DIR] [--base BRANCH] [--name TAB] [--focus]
-       base-diff --print [DIR] [--base BRANCH]
+       base-diff --restore [DIR]
 
-Opens a live diff of DIR's working tree against BRANCH in a Tern tab.
+Opens Tern's own review of the branch checked out in DIR in a tab.
+Run it in a Tern pane.
 
-  --base BRANCH  compare with this branch, tag or commit
-                 (default: origin's default branch, else main or master)
+  --base BRANCH  compare with this branch or tag. Points the repository's
+                 origin/HEAD at it (default: leave origin/HEAD as it is)
   --name TAB     name the tab
   --focus        switch to the tab
-  --print        print the branch, the base and the patch instead
+  --restore      put origin/HEAD back to what it was before the first --base
 TEXT
 }
 
@@ -21,7 +22,7 @@ die() {
 	exit "${2:-1}"
 }
 
-dir='' base='' name='' focus=0 print=0
+dir='' base='' name='' focus=0 restore=0
 while [ $# -gt 0 ]; do
 	case $1 in
 	--base | --name)
@@ -30,7 +31,7 @@ while [ $# -gt 0 ]; do
 		shift
 		;;
 	--focus) focus=1 ;;
-	--print) print=1 ;;
+	--restore) restore=1 ;;
 	-h | --help) usage; exit 0 ;;
 	-*) die "unknown option $1" 2 ;;
 	*)
@@ -44,56 +45,88 @@ dir=${dir:-.}
 case $base in -*) die "not a branch: $base" 2 ;; esac
 
 unset CDPATH GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
-export GIT_OPTIONAL_LOCKS=0
 [ -d "$dir" ] || die "no such directory: $dir"
 root=$(cd -- "$dir" && git rev-parse --show-toplevel 2>/dev/null) || die "not a git working tree: $dir"
 cd -- "$root"
 
-known() {
-	[ -n "$1" ] && git rev-parse --verify --quiet "$1^{commit}" >/dev/null
+head=refs/remotes/origin/HEAD
+saved=$(git rev-parse --git-common-dir)/base-diff-origin-head
+
+point() {
+	if [ -n "$1" ]; then
+		git symbolic-ref "$head" "$1"
+	elif git symbolic-ref --quiet "$head" >/dev/null; then
+		git symbolic-ref --delete "$head"
+	fi
 }
 
-wanted=$base
-if [ -n "$base" ]; then
-	set -- "$base" "origin/$base"
-else
-	set -- "$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD || :)" main master origin/main origin/master
-fi
-base=''
-for ref in "$@"; do
-	if known "$ref"; then
-		base=$ref
-		break
-	fi
-done
-if [ -z "$base" ]; then
-	[ -z "$wanted" ] || die "no branch or commit named $wanted"
-	die "no default branch found, pass --base"
-fi
-fork=$(git merge-base "$base" HEAD 2>/dev/null) || die "no shared history with $base"
-
-tmp=$(mktemp -d "${TMPDIR:-/tmp}/base-diff.XXXXXX")
-trap 'rm -rf "$tmp"' EXIT
-trap 'exit 1' HUP INT TERM
-
-if [ "$print" = 1 ]; then
-	git symbolic-ref --quiet --short HEAD || git rev-parse --short HEAD
-	echo "$base"
-	cp "$(git rev-parse --git-path index)" "$tmp/index"
-	export GIT_INDEX_FILE="$tmp/index"
-	git ls-files -z --others --exclude-standard |
-		GIT_LITERAL_PATHSPECS=1 git add --intent-to-add --pathspec-from-file=- --pathspec-file-nul 2>/dev/null || :
-	git -c core.quotePath=false diff --no-color --no-ext-diff --find-renames \
-		--src-prefix=a/ --dst-prefix=b/ "$fork" --
+if [ "$restore" = 1 ]; then
+	[ -f "$saved" ] || die "nothing to restore"
+	was=$(cat "$saved")
+	point "$was"
+	rm "$saved"
+	echo "origin/HEAD is back to ${was:-unset}"
 	exit
 fi
 
-command -v tern >/dev/null || die "tern is not on PATH"
-request=$tmp/open.base-diff
-name=$(printf %s "$name" | tr '\n' ' ')
-printf '%s\n' "$root" "$base" "$name" "$focus" >"$request"
-if [ "$focus" = 1 ]; then
-	tern open "$request"
-else
-	tern open --preview "$request"
+branch=$(git symbolic-ref --quiet --short HEAD) || die "no branch is checked out in $root"
+git rev-parse --verify --quiet HEAD >/dev/null || die "$branch has no commits"
+
+now=$(git symbolic-ref --quiet "$head" || :)
+want=$now
+if [ -n "$base" ]; then
+	want=''
+	for ref in "$base" "origin/$base"; do
+		want=$(git rev-parse --verify --quiet --symbolic-full-name "$ref" 2>/dev/null || :)
+		[ -z "$want" ] || break
+	done
+	[ -n "$want" ] || die "no branch or tag named $base"
+	[ "$want" != "refs/heads/$branch" ] || die "$branch is the branch to review, pick another base"
+	git merge-base "$want" HEAD >/dev/null 2>&1 || die "no shared history with $base"
 fi
+
+[ -n "${TERN_WINDOW_SOCKET:-}" ] || die "run this in a Tern pane"
+command -v tern >/dev/null || die "tern is not on PATH"
+
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/base-diff.XXXXXX")
+moved=0
+finish() {
+	status=$?
+	rm -rf "$tmp"
+	if [ "$status" != 0 ] && [ "$moved" = 1 ]; then
+		point "$now"
+		[ "$kept" = 1 ] || rm -f "$saved"
+	fi
+}
+trap finish EXIT
+trap 'exit 1' HUP INT TERM
+
+kept=0
+[ ! -f "$saved" ] || kept=1
+if [ "$want" != "$now" ]; then
+	[ "$kept" = 1 ] || printf '%s' "$now" >"$saved"
+	moved=1
+	point "$want"
+	echo "origin/HEAD now points at $want. Undo: base-diff --restore" >&2
+fi
+
+name=$(printf %s "$name" | tr '\n' ' ')
+ask() {
+	request=$tmp/$1.base-diff
+	printf '%s\n' "$1" "$root" "$branch" "$name" "$focus" >"$request"
+	if [ "$focus" = 1 ]; then tern open "$request"; else tern open --preview "$request"; fi
+	tries=0
+	while [ ! -s "$request.reply" ]; do
+		tries=$((tries + 1))
+		[ "$tries" -le 100 ] || die "the Base Diff plugin did not answer, is it installed and enabled?"
+		sleep 0.1
+	done
+	reply=$(cat "$request.reply")
+	case $reply in error:*) die "${reply#error: }" ;; esac
+}
+
+ask open
+[ "$reply" != shown ] || exit 0
+out=$(tern ctl "git review branch" 2>&1) || die "Tern could not open the review: $out"
+case $out in *'"ok":true'*) ;; *) die "Tern could not open the review: $out" ;; esac
+ask keep

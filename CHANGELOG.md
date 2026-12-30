@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 - 2026-12-30
+
+- Opens Tern's own branch review in a named tab instead of the plugin's own diff screen.
+- `--base` points `origin/HEAD` at the chosen branch so Tern's review compares with it; `--restore` puts it back.
+- The palette command is now **Review branch against…**.
+- Removed `--print` and the plugin's host half.
+
 ## 0.2.0 - 2026-12-30
 
 - The tab follows the layout of Tern's own review: one file's diff beside the list of changed files, with status badges and line counts.

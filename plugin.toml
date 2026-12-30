@@ -1,13 +1,7 @@
 schema = 1
 id = "base-diff"
 name = "Base Diff"
-version = "0.2.0"
-description = "Live diff of a branch against any base branch, opened from a script or the palette."
+version = "0.3.0"
+description = "Opens Tern's own branch review against any base branch, from a script or the palette."
 icon = "diff"
-host = "host.luau"
 window = "window.luau"
-
-[[blocks]]
-id = "diff"
-title = "Base Diff"
-palette = false
