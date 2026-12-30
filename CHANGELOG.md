@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1 - 2026-12-30
+
+- Keep the shown tab and focus when the command runs from a pane in another tab or session.
+- Move the review to its tab through a hidden plugin action instead of a second `tern open`.
+- Say on stderr when `origin/HEAD` is put back after an error.
+- Document that detached HEAD is not supported.
+
 ## 0.3.0 - 2026-12-30
 
 - Opens Tern's own branch review in a named tab instead of the plugin's own diff screen.

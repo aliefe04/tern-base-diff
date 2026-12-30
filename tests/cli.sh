@@ -29,6 +29,9 @@ open)
 ctl)
 	shift
 	echo "ctl $*" >>"$LOG"
+	if [ "$*" = "plugins run plugin.base-diff.keep" ] && [ -n "${BASE_DIFF_REQ:-}" ]; then
+		printf '%s' "${STUB_KEEP:-shown}" >"$BASE_DIFF_REQ.done"
+	fi
 	case ${STUB_CTL:-ok} in
 	ok) echo '{"ok":true}' ;;
 	fail) echo '{"ok":false,"error":"no git block"}'; exit 1 ;;
@@ -67,6 +70,7 @@ R=$(oc "$repo")
 check "first open points origin/HEAD" "$(run --base develop --name Shop)" "0 origin/HEAD now points at refs/heads/develop. Undo: base-diff --restore"
 check "open asked" "$(head -2 "$LOG" | paste -sd'|' -)" "open preview=yes focus=0|$R|feature|Shop"
 check "keep asked once" "$(grep -c '^ctl git review branch' "$LOG")" "1"
+check "keep command asked" "$(grep -c '^ctl plugins run plugin.base-diff.keep' "$LOG")" "1"
 check "origin/HEAD moved" "$(sym)" "refs/heads/develop"
 
 check "again against another base" "$(run --base main --name Again)" "0 origin/HEAD now points at refs/heads/main. Undo: base-diff --restore"
@@ -116,6 +120,8 @@ check "no commits" "$(run "$work/local" --base main)" "1 base-diff: lone has no 
 git -C "$work/local" commit -q --allow-empty -m y
 check "no shared history" "$(run "$work/local" --base main)" "1 base-diff: no shared history with main"
 
+rm -f "$work/state"
+check "keep error is reported" "$(STUB_KEEP='error: the review closed before it could move to its tab' run --base main | tail -1)" "1 base-diff: the review closed before it could move to its tab"
 check "outside a Tern pane" "$(env -u TERN_WINDOW_SOCKET -u TERN_PANE_SOCKET /usr/bin/env PATH="$work/bin:$PATH" "$cli" --base develop 2>&1 || true)" "base-diff: run this in a Tern pane"
 rm -f "$work/state"
 check "from a daemon pane without window socket" "$(env -u TERN_WINDOW_SOCKET TERN_PANE_SOCKET=x /usr/bin/env PATH="$work/bin:$PATH" "$cli" >/dev/null 2>&1 && echo open || echo refused)" "open"

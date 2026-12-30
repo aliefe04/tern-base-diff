@@ -96,6 +96,7 @@ finish() {
 	if [ "$status" != 0 ] && [ "$moved" = 1 ]; then
 		point "$now"
 		[ "$kept" = 1 ] || rm -f "$saved"
+		echo "base-diff: origin/HEAD is back to ${now:-unset}" >&2
 	fi
 }
 trap finish EXIT
@@ -127,6 +128,21 @@ ask() {
 
 ask open
 [ "$reply" != shown ] || exit 0
-out=$(tern ctl "git review branch" 2>&1) || die "Tern could not open the review: $out"
-case $out in *'"ok":true'*) ;; *) die "Tern could not open the review: $out" ;; esac
-ask keep
+if ! out=$(tern ctl "git review branch" 2>&1); then
+	tern ctl "plugins run plugin.base-diff.keep" >/dev/null 2>&1 || :
+	die "Tern could not open the review: $out"
+fi
+case $out in *'"ok":true'*) ;; *)
+	tern ctl "plugins run plugin.base-diff.keep" >/dev/null 2>&1 || :
+	die "Tern could not open the review: $out"
+	;;
+esac
+out=$(BASE_DIFF_REQ=$request tern ctl "plugins run plugin.base-diff.keep" 2>&1) || die "Tern could not move the review: $out"
+tries=0
+while [ ! -s "$request.done" ]; do
+	tries=$((tries + 1))
+	[ "$tries" -le 50 ] || die "the Base Diff plugin did not finish"
+	sleep 0.1
+done
+reply=$(cat "$request.done")
+case $reply in error:*) die "${reply#error: }" ;; esac
