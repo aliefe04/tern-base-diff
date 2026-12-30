@@ -68,7 +68,8 @@ So `--base` points the local ref `refs/remotes/origin/HEAD` at the chosen branch
 
 - The review is Tern's, so it offers what Tern's review offers. Uncommitted changes appear only in the Working tree source, and the branch review never includes them.
 - A branch must be checked out. Detached HEAD is not supported: `base-diff` says `no branch is checked out in ...` and changes nothing.
-- The review tab opens in the active session's tab bar, in the background. It only works in a Tern pane on the computer running Tern, not on a remote host.
+- The review tab opens in the session shown when the command runs, in the background, not always in the session of the pane that ran it.
+- It only works in a Tern pane on the computer running Tern, not on a remote host.
 - It needs `sh`, `tern` on `PATH` and Git 2.26 or newer. It was tested on macOS with Tern 1.0.7. Linux is untested, and Windows is not supported.
 
 ## Similar plugins
