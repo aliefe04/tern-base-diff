@@ -116,7 +116,9 @@ check "no commits" "$(run "$work/local" --base main)" "1 base-diff: lone has no 
 git -C "$work/local" commit -q --allow-empty -m y
 check "no shared history" "$(run "$work/local" --base main)" "1 base-diff: no shared history with main"
 
-check "outside a Tern pane" "$(env -u TERN_WINDOW_SOCKET /usr/bin/env PATH="$work/bin:$PATH" "$cli" --base develop 2>&1 || true)" "base-diff: run this in a Tern pane"
+check "outside a Tern pane" "$(env -u TERN_WINDOW_SOCKET -u TERN_PANE_SOCKET /usr/bin/env PATH="$work/bin:$PATH" "$cli" --base develop 2>&1 || true)" "base-diff: run this in a Tern pane"
+rm -f "$work/state"
+check "from a daemon pane without window socket" "$(env -u TERN_WINDOW_SOCKET TERN_PANE_SOCKET=x /usr/bin/env PATH="$work/bin:$PATH" "$cli" >/dev/null 2>&1 && echo open || echo refused)" "open"
 rm -f "$work/state"
 check "failed open names the error" "$(STUB_CTL=fail run --base main | tail -1)" "1 base-diff: Tern could not open the review: {\"ok\":false,\"error\":\"no git block\"}"
 check "origin/HEAD has the base after a failed open" "$(sym)" "refs/heads/main"

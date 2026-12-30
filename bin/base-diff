@@ -85,7 +85,7 @@ if [ -n "$base" ]; then
 	git merge-base "$want" HEAD >/dev/null 2>&1 || die "no shared history with $base"
 fi
 
-[ -n "${TERN_WINDOW_SOCKET:-}" ] || die "run this in a Tern pane"
+[ -n "${TERN_WINDOW_SOCKET:-}${TERN_PANE_SOCKET:-}" ] || die "run this in a Tern pane"
 command -v tern >/dev/null || die "tern is not on PATH"
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/base-diff.XXXXXX")
