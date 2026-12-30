@@ -1,0 +1,99 @@
+#!/bin/sh
+set -eu
+
+usage() {
+	cat <<'TEXT'
+usage: base-diff [DIR] [--base BRANCH] [--name TAB] [--focus]
+       base-diff --print [DIR] [--base BRANCH]
+
+Opens a live diff of DIR's working tree against BRANCH in a Tern tab.
+
+  --base BRANCH  compare with this branch, tag or commit
+                 (default: origin's default branch, else main or master)
+  --name TAB     name the tab
+  --focus        switch to the tab
+  --print        print the branch, the base and the patch instead
+TEXT
+}
+
+die() {
+	echo "base-diff: $1" >&2
+	exit "${2:-1}"
+}
+
+dir='' base='' name='' focus=0 print=0
+while [ $# -gt 0 ]; do
+	case $1 in
+	--base | --name)
+		[ $# -ge 2 ] || die "$1 needs a value" 2
+		if [ "$1" = --base ]; then base=$2; else name=$2; fi
+		shift
+		;;
+	--focus) focus=1 ;;
+	--print) print=1 ;;
+	-h | --help) usage; exit 0 ;;
+	-*) die "unknown option $1" 2 ;;
+	*)
+		[ -z "$dir" ] || die "only one directory" 2
+		dir=$1
+		;;
+	esac
+	shift
+done
+dir=${dir:-.}
+case $base in -*) die "not a branch: $base" 2 ;; esac
+
+unset CDPATH GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+export GIT_OPTIONAL_LOCKS=0
+[ -d "$dir" ] || die "no such directory: $dir"
+root=$(cd -- "$dir" && git rev-parse --show-toplevel 2>/dev/null) || die "not a git working tree: $dir"
+cd -- "$root"
+
+known() {
+	[ -n "$1" ] && git rev-parse --verify --quiet "$1^{commit}" >/dev/null
+}
+
+wanted=$base
+if [ -n "$base" ]; then
+	set -- "$base" "origin/$base"
+else
+	set -- "$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD || :)" main master origin/main origin/master
+fi
+base=''
+for ref in "$@"; do
+	if known "$ref"; then
+		base=$ref
+		break
+	fi
+done
+if [ -z "$base" ]; then
+	[ -z "$wanted" ] || die "no branch or commit named $wanted"
+	die "no default branch found, pass --base"
+fi
+fork=$(git merge-base "$base" HEAD 2>/dev/null) || die "no shared history with $base"
+
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/base-diff.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+trap 'exit 1' HUP INT TERM
+
+if [ "$print" = 1 ]; then
+	git symbolic-ref --quiet --short HEAD || git rev-parse --short HEAD
+	echo "$base"
+	cp "$(git rev-parse --git-path index)" "$tmp/index"
+	export GIT_INDEX_FILE="$tmp/index"
+	git ls-files -z --others --exclude-standard |
+		GIT_LITERAL_PATHSPECS=1 git add --intent-to-add --pathspec-from-file=- --pathspec-file-nul 2>/dev/null || :
+	git -c core.quotePath=false diff --no-color --no-ext-diff --find-renames \
+		--src-prefix=a/ --dst-prefix=b/ "$fork" --
+	exit
+fi
+
+command -v tern >/dev/null || die "tern is not on PATH"
+request=$tmp/open.base-diff
+name=$(printf %s "$name" | tr '\n' ' ')
+printf '%s\n' "$root" "$base" "$name" "$focus" >"$request"
+if [ "$focus" = 1 ]; then
+	tern open "$request"
+else
+	tern open --preview "$request"
+fi
