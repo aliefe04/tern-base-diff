@@ -10,6 +10,8 @@ base-diff ~/src/shop --base develop --name "Checkout diff"
 
 The tab opens in the background and your focus stays where it is.
 
+![A tab named Checkout diff showing feature/discount against develop: four changed files, each with its added and removed lines](docs/screenshot.png)
+
 ## Install
 
 ```sh
