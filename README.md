@@ -1,5 +1,8 @@
 # tern-base-diff
 
+> [!NOTE]
+> Tern 1.1.0 and later can do this without a plugin. Use the built-in command instead: `tern review --base develop --name "Checkout diff" ~/src/shop`. See `tern review --help`. This plugin is still useful on older versions.
+
 A [Tern](https://github.com/stencil-hq/tern) plugin that opens Tern's own review of the checked-out branch against any base branch.
 
 One command opens it in a tab, so a script or a coding agent can put the branch review in front of you:
